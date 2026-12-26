@@ -1,0 +1,23 @@
+name: Agent recipe
+description: Share a working [agents.*] block for a coding agent
+labels: [recipe]
+body:
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: e.g. Codex CLI 0.x.y
+    validations:
+      required: true
+  - type: textarea
+    id: block
+    attributes:
+      label: Config block
+      render: toml
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything others should know (sandbox flags, auth, timeouts).

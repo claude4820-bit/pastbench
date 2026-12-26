@@ -1,0 +1,59 @@
+import json
+
+import pytest
+
+from pastbench import report
+from pastbench.cli import main
+
+
+def test_full_flow(cfg_file, capsys):
+    c = ["-c", str(cfg_file)]
+    assert main(c + ["mine"]) == 0
+    assert main(c + ["validate", "--jobs", "2"]) == 0
+    assert main(c + ["tasks"]) == 0
+    out = capsys.readouterr().out
+    assert "valid" in out and "passes-before-fix" in out
+    assert main(c + ["run", "--agent", "oracle"]) == 0
+    assert main(c + ["run", "--agent", "noop"]) == 0
+    capsys.readouterr()
+    assert main(c + ["report"]) == 0
+    md = capsys.readouterr().out
+    assert "| oracle | 2 | 2 | 50%" in md
+    assert "| noop | 2 | 2 | 0%" in md
+    assert "noop vs oracle" in md
+    assert main(c + ["report", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert {a["agent"] for a in data["agents"]} == {"oracle", "noop"}
+
+
+def test_unknown_agent_and_missing_config(cfg_file, tmp_path, capsys):
+    assert main(["-c", str(cfg_file), "mine"]) == 0
+    assert main(["-c", str(cfg_file), "run", "--agent", "nope"]) == 2
+    assert "no agent named" in capsys.readouterr().err
+    assert main(["-c", str(tmp_path / "missing.toml"), "tasks"]) == 2
+
+
+def test_init_writes_loadable_config(tmp_path):
+    from pastbench import config
+    p = tmp_path / "pastbench.toml"
+    assert main(["-c", str(p), "init"]) == 0
+    cfg = config.load(p)
+    assert "codex" in cfg.agents
+    assert "{tests}" in cfg.test
+    assert main(["-c", str(p), "init"]) == 1
+
+
+def test_plan(capsys):
+    assert main(["plan", "--baseline", "0.4", "--target", "0.5"]) == 0
+    assert "About 391 tasks" in capsys.readouterr().out
+    assert main(["plan", "--baseline", "0.4", "--target", "0.4"]) == 2
+
+
+def test_empty_report():
+    assert "No results yet" in report.to_markdown(report.build({}))
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit):
+        main(["--version"])
+    assert "pastbench 0.1.0" in capsys.readouterr().out

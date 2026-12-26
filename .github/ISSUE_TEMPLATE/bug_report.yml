@@ -1,0 +1,29 @@
+name: Bug report
+description: Something pastbench did that it should not have, or did not do
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config
+      description: Your pastbench.toml with secrets and private paths removed.
+      render: toml
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of `pastbench --version`, `python --version` and `git --version`, plus your OS.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: A tasks.jsonl line or a small repo that shows the problem helps a lot. Remove anything private first.
