@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__, config, report, runner, stats
+from . import __version__, config, gitutil, report, runner, stats
 from .mine import FIX_WORDS, MineOptions, mine
 
 
@@ -85,6 +85,14 @@ def cmd_show(args) -> int:
             print(f"Commit:       {t.commit}")
             print(f"Starts from:  {t.parent}")
             print(f"Source files: {', '.join(t.source_files)}")
+            count = len(t.source_files)
+            try:
+                added, removed = gitutil.source_line_counts(cfg.repo, t.commit, t.source_files)
+            except gitutil.GitError as exc:
+                _log(f"Real fix size unavailable: {exc}")
+            else:
+                files = "file" if count == 1 else "files"
+                print(f"Real fix:     {count} {files}, +{added} / -{removed} lines")
             print(f"Hidden tests: {', '.join(t.test_files)}")
             if t.deleted_test_files:
                 print(f"Removed tests: {', '.join(t.deleted_test_files)}")
