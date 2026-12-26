@@ -73,6 +73,8 @@ def cmd_validate(args) -> int:
 def cmd_tasks(args) -> int:
     cfg = _load(args)
     for t in runner.read_tasks(cfg.tasks):
+        if args.status and t.status not in args.status:
+            continue
         print(f"{t.id}  {t.status:<18} {t.subject[:70]}")
     return 0
 
@@ -180,6 +182,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_validate)
 
     s = sub.add_parser("tasks", help="list tasks and their status")
+    s.add_argument("--status", action="append", help="show only tasks with this status (repeatable)")
     s.set_defaults(fn=cmd_tasks)
 
     s = sub.add_parser("show", help="show one task: its files, test command and prompt")
