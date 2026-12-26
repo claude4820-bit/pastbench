@@ -72,3 +72,10 @@ command = "cp /abs/path/AGENTS.new.md {workdir}/AGENTS.md && codex exec -s works
 
 Use absolute paths: the command runs inside `{workdir}`. Run both with the
 same `--repeats`, then `pastbench report` compares them task by task.
+## Example configs
+
+For a JavaScript or TypeScript project that uses Vitest, start from
+[`examples/configs/node-vitest.toml`](../examples/configs/node-vitest.toml).
+It installs with `npm ci` and runs only the test files from the fix commit
+with `npx vitest run {files}`. Copy it to `pastbench.toml` and adjust the
+test patterns and setup command for your lockfile and layout.
