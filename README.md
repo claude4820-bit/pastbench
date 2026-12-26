@@ -7,8 +7,6 @@
 Test a coding agent on bugs your project has already fixed, and find out
 whether a change to your setup really helped or you just got lucky.
 
-> *Why I started this: (two lines from the maintainer, coming soon)*
-
 ## The problem
 
 Say you rewrite your `AGENTS.md`, or switch models, and run the agent on ten
