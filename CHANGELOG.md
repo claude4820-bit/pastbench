@@ -13,4 +13,9 @@ First version.
   (exact McNemar, or a sign-flip permutation test with repeats), plus the
   smallest difference the task set can detect.
 - `plan` estimates how many tasks a comparison needs.
-- A demo project in `examples/demo.py`.
+- `tasks` lists tasks with their status; `show` prints one task's files,
+  test command and prompt; `report --out` writes the report to a file.
+- A demo project in `examples/demo.py`, and `scripts/render_demo.py`, which
+  redraws the README's terminal picture from a real demo run.
+- Docs: how it works, the statistics with references, agent recipes, and a
+  roadmap.

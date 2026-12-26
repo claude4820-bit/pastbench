@@ -47,5 +47,5 @@ jobs:
           pastbench run --agent careful
           pastbench run --agent hasty
           pastbench report | tee report.md
-          grep -q "| careful | 5 | 5 | 80%" report.md
-          grep -q "| hasty | 5 | 5 | 40%" report.md
+          grep -Eq "^\| careful +\| +5 \| +5 \| +80% \|" report.md
+          grep -Eq "^\| hasty +\| +5 \| +5 \| +40% \|" report.md

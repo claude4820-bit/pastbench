@@ -18,8 +18,10 @@ def test_full_flow(cfg_file, capsys):
     capsys.readouterr()
     assert main(c + ["report"]) == 0
     md = capsys.readouterr().out
-    assert "| oracle | 2 | 2 | 50%" in md
-    assert "| noop | 2 | 2 | 0%" in md
+    rows = {cells[0]: cells for cells in
+            ([c.strip() for c in l.strip("|").split("|")] for l in md.splitlines() if l.startswith("| "))}
+    assert rows["oracle"][1:4] == ["2", "2", "50%"]
+    assert rows["noop"][1:4] == ["2", "2", "0%"]
     assert "noop vs oracle" in md
     assert main(c + ["report", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
@@ -57,3 +59,18 @@ def test_version(capsys):
     with pytest.raises(SystemExit):
         main(["--version"])
     assert "pastbench 0.1.0" in capsys.readouterr().out
+
+
+def test_show_and_report_out(cfg_file, tmp_path, capsys):
+    c = ["-c", str(cfg_file)]
+    assert main(c + ["mine"]) == 0
+    capsys.readouterr()
+    assert main(c + ["tasks"]) == 0
+    first = capsys.readouterr().out.split()[0]
+    assert main(c + ["show", first]) == 0
+    shown = capsys.readouterr().out
+    assert "Prompt" in shown and "Hidden tests" in shown
+    assert main(c + ["show", "nope"]) == 2
+    out = tmp_path / "r.md"
+    assert main(c + ["report", "--out", str(out)]) == 0
+    assert out.read_text().startswith("# pastbench report")

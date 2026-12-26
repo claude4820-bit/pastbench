@@ -72,6 +72,19 @@ def build(results: dict[str, list[dict]]) -> dict:
             "detectable": detect}
 
 
+def _table(header: list[str], rows: list[list[str]], right: list[bool]) -> list[str]:
+    """A Markdown table padded so it also lines up in a terminal."""
+    widths = [max(len(r[i]) for r in [header, *rows]) for i in range(len(header))]
+
+    def line(cells: list[str]) -> str:
+        parts = [c.rjust(w) if r else c.ljust(w) for c, w, r in zip(cells, widths, right)]
+        return "| " + " | ".join(parts) + " |"
+
+    rule = "|" + "|".join(("-" * (w + 1) + ":") if r else ("-" * (w + 2))
+                          for w, r in zip(widths, right)) + "|"
+    return [line(header), rule, *(line(r) for r in rows)]
+
+
 def pct(x: float) -> str:
     return "n/a" if math.isnan(x) else f"{100 * x:.0f}%"
 
@@ -84,13 +97,13 @@ def to_markdown(rep: dict) -> str:
     out = ["# pastbench report", ""]
     if not rep["agents"]:
         return "# pastbench report\n\nNo results yet. Run `pastbench run --agent NAME` first.\n"
-    out += ["| Agent | Tasks | Runs | Pass rate | 95% interval | Agent timeouts | Edited hidden tests | Median agent time |",
-            "|---|---:|---:|---:|---|---:|---:|---:|"]
-    for s in rep["agents"]:
-        out.append(
-            f"| {s['agent']} | {s['tasks']} | {s['runs']} | {pct(s['pass_rate'])} | "
-            f"{pct(s['low'])} to {pct(s['high'])} | {s['agent_timeouts']} | "
-            f"{s['touched_tests']} | {s['median_seconds']}s |")
+    header = ["Agent", "Tasks", "Runs", "Pass rate", "95% interval", "Agent timeouts",
+              "Edited hidden tests", "Median agent time"]
+    right = [False, True, True, True, False, True, True, True]
+    rows = [[s["agent"], str(s["tasks"]), str(s["runs"]), pct(s["pass_rate"]),
+             f"{pct(s['low'])} to {pct(s['high'])}", str(s["agent_timeouts"]),
+             str(s["touched_tests"]), f"{s['median_seconds']}s"] for s in rep["agents"]]
+    out += _table(header, rows, right)
     out.append("")
     if rep["comparisons"]:
         out += ["## Paired comparisons", "",

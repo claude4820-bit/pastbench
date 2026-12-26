@@ -22,6 +22,12 @@ classifiers = [
 ]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/claude4820-bit/pastbench"
+Documentation = "https://github.com/claude4820-bit/pastbench/tree/main/docs"
+Issues = "https://github.com/claude4820-bit/pastbench/issues"
+Changelog = "https://github.com/claude4820-bit/pastbench/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 test = ["pytest>=7"]
 

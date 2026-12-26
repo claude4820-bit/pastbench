@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use pastbench in published work, please cite it like this."
+title: "pastbench: test coding agents on your own repository's past bug fixes"
+type: software
+authors:
+  - name: "pastbench contributors"
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/claude4820-bit/pastbench"
+keywords:
+  - coding agents
+  - benchmark
+  - evaluation
+  - statistics

@@ -1,185 +1,161 @@
-# pastbench
+<h1 align="center">pastbench</h1>
 
-Test coding agents on **your own repository's past bug fixes**, and get pass
-rates with honest error bars.
+<p align="center">
+  <b>Your past bug fixes are the best benchmark for your coding agent.</b><br>
+  Replay them against Codex, Claude Code, Aider or any agent CLI, and get pass rates with honest error bars.
+</p>
 
-Public benchmarks tell you how an agent does on someone else's code. pastbench
-answers the question maintainers actually have: *does this agent, model,
-prompt or `AGENTS.md` change do better on **my** project?* It turns commits
-you already made into tasks, hides the tests that came with each fix, lets
-the agent try, and then runs those tests.
+<p align="center">
+  <a href="https://github.com/claude4820-bit/pastbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/claude4820-bit/pastbench/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue.svg">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen.svg">
+</p>
 
-```text
-$ pastbench report
-| Agent   | Tasks | Runs | Pass rate | 95% interval | Agent timeouts | Edited hidden tests | Median agent time |
-|---------|------:|-----:|----------:|--------------|---------------:|--------------------:|------------------:|
-| careful |     5 |    5 |       80% | 38% to 96%   |              0 |                   0 |              0.0s |
-| hasty   |     5 |    5 |       40% | 12% to 77%   |              0 |                   0 |              0.0s |
+---
 
-- careful vs hasty: 80% vs 40% on 5 tasks, difference +40 pts (95% interval +0 pts to +80 pts),
-  p = 0.500 (exact McNemar). That is not distinguishable from noise with these tasks.
-```
+You changed your `AGENTS.md`, switched models or tried a new agent. Did it
+actually get better **on your code**? Public benchmarks are someone else's
+code, and a few hand-picked tries are anecdotes.
 
-That output, trimmed a little, is from the bundled demo (see [Try it](#try-it-in-a-minute)). It
-shows the point of the tool: a 40-point gap on five tasks still is not
-evidence. pastbench says so instead of handing you a leaderboard.
+pastbench turns commits you already made into tasks. For each past fix it
+hands the agent your code from *before* the fix, hides the tests that came
+with it, and checks whether the agent's change makes them pass. Then it
+tells you, with real statistics, whether the difference between two setups
+is signal or noise.
 
-## How it works
+<p align="center">
+  <img src="docs/demo.svg" alt="Terminal: pastbench mines 5 tasks, validates them, runs two agents and reports 80% vs 40% with intervals and a paired test" width="860">
+</p>
 
-1. **`mine`** walks your git history for commits that change source files
-   *and* test files together. The tests in such a commit say what "fixed"
-   means.
-2. **`validate`** keeps a task only if those tests **fail** on the code before
-   the fix and **pass** on the code after it. Anything else cannot tell a good
-   change from a bad one.
-3. **`run`** gives each agent a fresh copy of the code as it was *before* the
-   fix, with **no git history** (so the future fix cannot leak in), plus a
-   prompt built from the commit message. When the agent finishes, pastbench
-   puts the fix's tests back exactly as they were, so editing or deleting
-   tests cannot help, and runs them.
-4. **`report`** gives each agent's pass rate with a 95% interval, compares
-   agents **paired by task** (exact McNemar test, or a paired permutation test
-   when you use repeats), and tells you the smallest difference your task set
-   can reliably detect.
+*Real output from the bundled demo. Note the last lines: 80% vs 40% on five
+tasks is still not evidence, and pastbench says so.*
 
-Agents are just shell commands, so anything with a command line works:
-Codex CLI, Claude Code, Aider, Gemini CLI, OpenHands, or a script of your own.
+## Why pastbench
 
-## Install
-
-pastbench needs Python 3.11+ and git. It has no Python dependencies.
-
-```sh
-pip install git+https://github.com/claude4820-bit/pastbench
-```
+- **Zero task writing.** Tasks come from your git history: commits that
+  changed source and tests together.
+- **Only tasks that can tell good from bad.** Each one is checked: its tests
+  must fail before the fix and pass after it.
+- **No peeking.** The agent gets a copy of the code with no git history, so
+  `git log` cannot reveal the answer, and any edits it makes to the hidden
+  tests are thrown away before scoring.
+- **Statistics that fit small samples.** Wilson intervals, paired McNemar
+  and permutation tests, bootstrap over tasks, and a planner that tells you
+  how many tasks a comparison needs. Details in
+  [docs/statistics.md](docs/statistics.md).
+- **Works with any agent.** An agent is a shell command. Recipes for Codex
+  and others are in [docs/agents.md](docs/agents.md).
+- **Small and dependency-free.** Python 3.11+ standard library and git.
+  Tested on Linux, macOS and Windows.
 
 ## Try it in a minute
 
-The demo builds a tiny project with five past bug fixes and two pretend
-"agents" (scripts that know some of the answers), so you can see the whole
-flow without an API key. It needs `pytest`.
+No API key needed: the demo ships a tiny project with five past fixes and
+two pretend agents. It uses `pytest` as the test runner.
 
 ```sh
-python examples/demo.py /tmp/pastbench-demo
-cd /tmp/pastbench-demo
-pastbench mine
-pastbench validate
-pastbench run --agent careful
-pastbench run --agent hasty
+git clone https://github.com/claude4820-bit/pastbench && cd pastbench
+pip install -e ".[test]"
+python examples/demo.py /tmp/pastbench-demo && cd /tmp/pastbench-demo
+pastbench mine && pastbench validate
+pastbench run --agent careful && pastbench run --agent hasty
 pastbench report
+```
+
+To install it for your own projects:
+
+```sh
+pip install git+https://github.com/claude4820-bit/pastbench
 ```
 
 ## Use it on your project
 
 ```sh
 cd your-repo
-pastbench init          # writes pastbench.toml
-# edit the test command and the agents in pastbench.toml
-pastbench mine --scan 1000
-pastbench validate --jobs 4
-pastbench tasks         # see what was kept and why the rest were dropped
+pastbench init                 # writes pastbench.toml; set your test command and agents
+pastbench mine --scan 1000     # find candidate tasks in the last 1000 commits
+pastbench validate --jobs 4    # keep only tasks whose tests fail before and pass after
+pastbench tasks                # what was kept, and why the rest were dropped
+pastbench show <task-id>       # the files, test command and prompt for one task
 pastbench run --agent codex --repeats 3
-pastbench report
+pastbench report --out report.md
 ```
 
-A config looks like this:
+A minimal `pastbench.toml`:
 
 ```toml
 [project]
-repo = "."
-tasks = "pastbench/tasks.jsonl"
-results = "pastbench/results"
-setup = "python -m pip install -e ."        # runs in each fresh copy first
-test = "python -m pytest -q {tests}"         # {tests} = the fix's test files
-test_timeout = 600
+setup = "python -m pip install -e ."       # optional, runs in every fresh copy
+test  = "python -m pytest -q {tests}"       # {tests} = the fix's test files
 
 [agents.codex]
 command = "codex exec -s workspace-write --skip-git-repo-check --ephemeral -C {workdir} - < {prompt_file}"
 timeout = 1800
 ```
 
-Placeholders in an agent command: `{workdir}` (the fresh copy, also the
-command's working directory), `{prompt_file}` (a file with the prompt) and
-`{task_id}`. Values are quoted for your shell. An agent can also set `env`:
+Every key is described in [docs/how-it-works.md](docs/how-it-works.md#configuration-reference).
 
-```toml
-[agents.codex]
-command = "..."
-env = { CODEX_HOME = "/path/to/a/clean/codex/home" }
-```
+## Three questions it answers
 
-The Codex flags above come from the `codex exec` source at the time of
-writing; run `codex exec --help` to check them for your version.
+**Did my AGENTS.md change help?** Make two agent entries that copy a
+different `AGENTS.md` into `{workdir}` before starting the agent, run both,
+and read the paired comparison. Example in [docs/agents.md](docs/agents.md#comparing-variations-of-one-agent).
 
-### Did my AGENTS.md change help?
+**Which model or agent should our team use?** Add one entry per model or
+tool, run them on the same tasks with `--repeats 3`, and compare.
 
-Make two agents that differ only in the instructions they see, run both, and
-let the paired comparison answer:
+**Is my benchmark big enough?**
 
-```toml
-[agents.agents-md-old]
-command = "cp /path/to/AGENTS.old.md {workdir}/AGENTS.md && codex exec -s workspace-write --skip-git-repo-check --ephemeral -C {workdir} - < {prompt_file}"
-
-[agents.agents-md-new]
-command = "cp /path/to/AGENTS.new.md {workdir}/AGENTS.md && codex exec -s workspace-write --skip-git-repo-check --ephemeral -C {workdir} - < {prompt_file}"
-```
-
-The same pattern compares models (`-m`), prompts, or entirely different agents.
-
-### How many tasks do I need?
-
-```sh
+```text
 $ pastbench plan --baseline 0.3 --target 0.45
 About 166 tasks are needed to tell 30% from 45% (paired McNemar test, 80% power, 5% level).
 ```
 
-That assumes the two agents succeed independently. Similar agents usually
-agree on most tasks, which means fewer tasks are needed; if you know the
-share of tasks where exactly one of them succeeds, pass it with
-`--discordant`. Run `--repeats` greater than 1 because agents are not
-deterministic; the report then works from each task's share of passing runs.
+## How it compares
 
-## What the numbers mean
+| | Public benchmarks (for example SWE-bench) | Hand-written evals | pastbench |
+|---|---|---|---|
+| Tasks come from | Other people's projects | You write each one | Your own git history |
+| Measures your codebase | No | Yes | Yes |
+| Effort to get 50 tasks | None, but not your code | Hours to days of writing | No writing; machine time to validate |
+| Built-in significance tests | Usually not | Rarely | Yes, paired by task |
 
-- **Pass rate** is the average over tasks of the share of runs that passed.
-- **95% interval:** with one run per task it is a Wilson score interval; with
-  repeats it is a bootstrap over tasks, so repeated runs of the same task are
-  not mistaken for independent evidence.
-- **Paired comparison:** only tasks both agents ran count. With one run per
-  task the p-value is an exact McNemar test on the tasks where they disagree;
-  with repeats it is an exact (or, past 16 differing tasks, Monte Carlo)
-  sign-flip permutation test on per-task differences.
-- **Edited hidden tests** counts runs where the agent changed one of the
-  fix's test files. Those edits are thrown away before scoring, but the count
-  tells you something about the agent.
+pastbench is not a replacement for public benchmarks. It answers a
+different question: how agents do on *your* project.
 
 ## Safety
 
-An agent command runs code on your machine, and so does your test command,
-on every past version of your project. Run pastbench inside a container or a
-VM unless you would happily run the agent unattended in your own shell. Each
-task gets a separate temporary directory, but that is not a sandbox.
+Agents run code, and so does your test command, on many past versions of
+your project. Run pastbench in a container or VM unless you would run the
+agent unattended in your own shell. Each task gets its own temporary
+directory, but that is not a sandbox. See [SECURITY.md](SECURITY.md).
 
-## Limits, honestly
+## Limits
 
-- Only commits that change tests and source together become tasks. Projects
-  that rarely add tests with their fixes will yield few.
-- Prompts come from commit messages, which are often short. You can write a
-  better prompt for any task by setting its `prompt` field in `tasks.jsonl`.
-- Tests that need a network, a database or a slow build make validation and
-  runs slow or flaky. Put the setup in `setup` and raise the timeouts.
-- If your repository is public, a model may have seen the fix during
-  training. Newer commits are less likely to have leaked that way.
-- This is version 0.1. The core flow is tested on Linux, macOS and Windows in
-  CI with toy repositories; it has not yet been tried on many real projects.
-  Reports of what breaks are very welcome.
+- Only commits that change tests and source together become tasks.
+- Prompts come from commit messages, which are often short. Write a better
+  prompt for any task in its `prompt` field in `tasks.jsonl`.
+- Tests that need services or a slow build make validation slow; use
+  `setup` and raise `test_timeout`.
+- If your repository is public, a model may have seen a fix in training.
+  Newer commits are less likely to be affected.
+- This is version 0.1: tested in CI on toy repositories, not yet on many
+  real projects. Reports of what breaks are very welcome.
+
+## Documentation
+
+- [How it works](docs/how-it-works.md): the pipeline, the files it writes, every config key
+- [Statistics](docs/statistics.md): what each number means, with references
+- [Agent recipes](docs/agents.md): Codex and others, plus A/B patterns
+- [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports with a small repo or a
-`tasks.jsonl` line that shows the problem are the most useful thing you can
-send.
+Bug reports from real repositories, agent recipes and test-file patterns for
+more languages help most. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or
+an issue labelled `good first issue`.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE).

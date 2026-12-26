@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="878" viewBox="0 0 960 878" role="img" aria-label="pastbench demo: mine, validate, run two agents, report">
+<rect width="960" height="878" rx="10" fill="#0d1117"/>
+<circle cx="22" cy="18" r="6" fill="#ff5f56"/><circle cx="42" cy="18" r="6" fill="#ffbd2e"/><circle cx="62" cy="18" r="6" fill="#27c93f"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,DejaVu Sans Mono,Liberation Mono,monospace" font-size="13">
+<text x="20" y="52" fill="#7ee787" font-weight="bold" xml:space="preserve">$ pastbench mine</text>
+<text x="20" y="70" fill="#8b949e" xml:space="preserve">found 5 candidate tasks; wrote ~/demo/pastbench/tasks.jsonl</text>
+<text x="20" y="88" fill="#8b949e" xml:space="preserve">next: `pastbench validate` keeps only tasks whose tests fail before the fix and pass after</text>
+<text x="20" y="106" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="124" fill="#7ee787" font-weight="bold" xml:space="preserve">$ pastbench validate</text>
+<text x="20" y="142" fill="#8b949e" xml:space="preserve">9447345e27  valid</text>
+<text x="20" y="160" fill="#8b949e" xml:space="preserve">08ac5d4c6b  valid</text>
+<text x="20" y="178" fill="#8b949e" xml:space="preserve">3b7f99b764  valid</text>
+<text x="20" y="196" fill="#8b949e" xml:space="preserve">e9e25def30  valid</text>
+<text x="20" y="214" fill="#8b949e" xml:space="preserve">ae8d45d8da  valid</text>
+<text x="20" y="232" fill="#8b949e" xml:space="preserve">5 of 5 tasks are valid</text>
+<text x="20" y="250" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="268" fill="#7ee787" font-weight="bold" xml:space="preserve">$ pastbench run --agent careful</text>
+<text x="20" y="286" fill="#8b949e" xml:space="preserve">careful  9447345e27  run 1  pass</text>
+<text x="20" y="304" fill="#ffa198" xml:space="preserve">careful  08ac5d4c6b  run 1  FAIL</text>
+<text x="20" y="322" fill="#8b949e" xml:space="preserve">careful  3b7f99b764  run 1  pass</text>
+<text x="20" y="340" fill="#8b949e" xml:space="preserve">careful  e9e25def30  run 1  pass</text>
+<text x="20" y="358" fill="#8b949e" xml:space="preserve">careful  ae8d45d8da  run 1  pass</text>
+<text x="20" y="376" fill="#8b949e" xml:space="preserve">4 of 5 new runs passed; results in ~/demo/pastbench/results/careful.jsonl</text>
+<text x="20" y="394" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="412" fill="#7ee787" font-weight="bold" xml:space="preserve">$ pastbench run --agent hasty</text>
+<text x="20" y="430" fill="#ffa198" xml:space="preserve">hasty  9447345e27  run 1  FAIL</text>
+<text x="20" y="448" fill="#ffa198" xml:space="preserve">hasty  08ac5d4c6b  run 1  FAIL</text>
+<text x="20" y="466" fill="#ffa198" xml:space="preserve">hasty  3b7f99b764  run 1  FAIL</text>
+<text x="20" y="484" fill="#8b949e" xml:space="preserve">hasty  e9e25def30  run 1  pass</text>
+<text x="20" y="502" fill="#8b949e" xml:space="preserve">hasty  ae8d45d8da  run 1  pass</text>
+<text x="20" y="520" fill="#8b949e" xml:space="preserve">2 of 5 new runs passed; results in ~/demo/pastbench/results/hasty.jsonl</text>
+<text x="20" y="538" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="556" fill="#7ee787" font-weight="bold" xml:space="preserve">$ pastbench report</text>
+<text x="20" y="574" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="592" fill="#e6edf3" xml:space="preserve">| Agent   | Tasks | Runs | Pass rate | 95% interval | Agent timeouts | Edited hidden tests | Median agent time |</text>
+<text x="20" y="610" fill="#e6edf3" xml:space="preserve">|---------|------:|-----:|----------:|--------------|---------------:|--------------------:|------------------:|</text>
+<text x="20" y="628" fill="#e6edf3" xml:space="preserve">| careful |     5 |    5 |       80% | 38% to 96%   |              0 |                   0 |              0.0s |</text>
+<text x="20" y="646" fill="#e6edf3" xml:space="preserve">| hasty   |     5 |    5 |       40% | 12% to 77%   |              0 |                   0 |              0.0s |</text>
+<text x="20" y="664" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="682" fill="#8b949e" font-weight="bold" xml:space="preserve">## Paired comparisons</text>
+<text x="20" y="700" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="718" fill="#8b949e" xml:space="preserve">Each pair is compared only on tasks both agents ran.</text>
+<text x="20" y="736" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="754" fill="#e6edf3" xml:space="preserve">- **careful vs hasty:** 80% vs 40% on 5 tasks, difference +40 pts (95% interval +0 pts to +80 pts), p = 0.500 (exact</text>
+<text x="20" y="772" fill="#8b949e" xml:space="preserve">  McNemar); 2 tasks favour careful, 0 favour hasty. That is not distinguishable from noise with these tasks.</text>
+<text x="20" y="790" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="808" fill="#8b949e" font-weight="bold" xml:space="preserve">## How much can these tasks tell apart?</text>
+<text x="20" y="826" fill="#8b949e" xml:space="preserve"></text>
+<text x="20" y="844" fill="#e6edf3" xml:space="preserve">With 5 tasks, no gain over a 60% pass rate can be reliably detected. Mine more tasks.</text>
+</g>
+</svg>

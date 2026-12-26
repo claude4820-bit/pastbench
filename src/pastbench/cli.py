@@ -1,4 +1,4 @@
-"""Command line interface: pastbench init | mine | validate | tasks | run | report | plan."""
+"""Command line interface: pastbench init | mine | validate | tasks | show | run | report | plan."""
 
 from __future__ import annotations
 
@@ -77,6 +77,27 @@ def cmd_tasks(args) -> int:
     return 0
 
 
+def cmd_show(args) -> int:
+    cfg = _load(args)
+    for t in runner.read_tasks(cfg.tasks):
+        if args.task in (t.id, t.commit):
+            print(f"Task {t.id}  ({t.status})")
+            print(f"Commit:       {t.commit}")
+            print(f"Starts from:  {t.parent}")
+            print(f"Source files: {', '.join(t.source_files)}")
+            print(f"Hidden tests: {', '.join(t.test_files)}")
+            if t.deleted_test_files:
+                print(f"Removed tests: {', '.join(t.deleted_test_files)}")
+            if t.note:
+                print(f"Note:         {t.note}")
+            print(f"Test command: {runner.test_command(cfg, t)}")
+            print("\nPrompt the agent gets:\n")
+            print(runner.render_prompt(cfg, t))
+            return 0
+    _log(f"no task {args.task!r} in {cfg.tasks}")
+    return 2
+
+
 def cmd_run(args) -> int:
     cfg = _load(args)
     agent = cfg.agent(args.agent)
@@ -98,7 +119,12 @@ def cmd_report(args) -> int:
             continue
         results[path.stem] = runner.read_results(path)
     rep = report.build(results)
-    print(report.to_json(rep) if args.json else report.to_markdown(rep))
+    text = report.to_json(rep) if args.json else report.to_markdown(rep)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        _log(f"wrote {args.out}")
+    else:
+        print(text)
     return 0
 
 
@@ -156,6 +182,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("tasks", help="list tasks and their status")
     s.set_defaults(fn=cmd_tasks)
 
+    s = sub.add_parser("show", help="show one task: its files, test command and prompt")
+    s.add_argument("task", help="task id or commit")
+    s.set_defaults(fn=cmd_show)
+
     s = sub.add_parser("run", help="run one agent on the valid tasks")
     s.add_argument("--agent", required=True, help="agent name from the config")
     s.add_argument("--repeats", type=int, default=1, help="runs per task (agents are not deterministic)")
@@ -166,6 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("report", help="summarize results with intervals and paired comparisons")
     s.add_argument("--agent", action="append", help="only these agents")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--out", help="write the report to this file instead of the screen")
     s.set_defaults(fn=cmd_report)
 
     s = sub.add_parser("plan", help="how many tasks you need to tell two pass rates apart")
