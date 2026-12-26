@@ -1,58 +1,50 @@
-<h1 align="center">pastbench</h1>
+# pastbench
 
-<p align="center">
-  <b>Your past bug fixes are the best benchmark for your coding agent.</b><br>
-  Replay them against Codex, Claude Code, Aider or any agent CLI, and get pass rates with honest error bars.
-</p>
+[![CI](https://github.com/claude4820-bit/pastbench/actions/workflows/ci.yml/badge.svg)](https://github.com/claude4820-bit/pastbench/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-<p align="center">
-  <a href="https://github.com/claude4820-bit/pastbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/claude4820-bit/pastbench/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue.svg">
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen.svg">
-</p>
+Test a coding agent on bugs your project has already fixed, and find out
+whether a change to your setup really helped or you just got lucky.
 
----
+> *Why I started this: (two lines from the maintainer, coming soon)*
 
-You changed your `AGENTS.md`, switched models or tried a new agent. Did it
-actually get better **on your code**? Public benchmarks are someone else's
-code, and a few hand-picked tries are anecdotes.
+## The problem
 
-pastbench turns commits you already made into tasks. For each past fix it
-hands the agent your code from *before* the fix, hides the tests that came
-with it, and checks whether the agent's change makes them pass. Then it
-tells you, with real statistics, whether the difference between two setups
-is signal or noise.
+Say you rewrite your `AGENTS.md`, or switch models, and run the agent on ten
+tasks. Last week it solved 5. This week it solves 8. Is the new setup
+better?
+
+Maybe. With ten tasks, a jump like that happens by chance more often than
+people expect. Most agent comparisons are a handful of tries and a gut
+feeling, on code that isn't yours (public benchmarks) or on a few examples
+someone wrote by hand.
+
+pastbench does two things about that:
+
+1. **It builds the tasks from your own git history.** Any commit that
+   changed source files and test files together is a candidate. The agent
+   gets your code as it was *before* that commit, with the commit's tests
+   hidden, and the commit message as its instructions. If its change makes
+   the hidden tests pass, the task passes.
+2. **It reports results with error bars and a paired test.** Both setups
+   run the same tasks, so it compares them task by task instead of just
+   putting two percentages side by side.
+
+Here is the bundled demo, with two pretend agents and five tasks:
 
 <p align="center">
   <img src="docs/demo.svg" alt="Terminal: pastbench mines 5 tasks, validates them, runs two agents and reports 80% vs 40% with intervals and a paired test" width="860">
 </p>
 
-*Real output from the bundled demo. Note the last lines: 80% vs 40% on five
-tasks is still not evidence, and pastbench says so.*
+`careful` passes 4 of 5 and `hasty` passes 2 of 5. That looks like a clear
+win, but the paired test gives p = 0.5: on five tasks you can't tell them
+apart. The planner says about 25 tasks would be needed to reliably separate
+40% from 80%. That is the kind of answer pastbench is for.
 
-## Why pastbench
+## Try the demo
 
-- **Zero task writing.** Tasks come from your git history: commits that
-  changed source and tests together.
-- **Only tasks that can tell good from bad.** Each one is checked: its tests
-  must fail before the fix and pass after it.
-- **No peeking.** The agent gets a copy of the code with no git history, so
-  `git log` cannot reveal the answer, and any edits it makes to the hidden
-  tests are thrown away before scoring.
-- **Statistics that fit small samples.** Wilson intervals, paired McNemar
-  and permutation tests, bootstrap over tasks, and a planner that tells you
-  how many tasks a comparison needs. Details in
-  [docs/statistics.md](docs/statistics.md).
-- **Works with any agent.** An agent is a shell command. Recipes for Codex
-  and others are in [docs/agents.md](docs/agents.md).
-- **Small and dependency-free.** Python 3.11+ standard library and git.
-  Tested on Linux, macOS and Windows.
-
-## Try it in a minute
-
-No API key needed: the demo ships a tiny project with five past fixes and
-two pretend agents. It uses `pytest` as the test runner.
+No API key needed. You need Python 3.11+, git and pytest.
 
 ```sh
 git clone https://github.com/claude4820-bit/pastbench && cd pastbench
@@ -63,98 +55,86 @@ pastbench run --agent careful && pastbench run --agent hasty
 pastbench report
 ```
 
-To install it for your own projects:
+## Use it on your own repo
 
 ```sh
 pip install git+https://github.com/claude4820-bit/pastbench
-```
-
-## Use it on your project
-
-```sh
 cd your-repo
-pastbench init                 # writes pastbench.toml; set your test command and agents
-pastbench mine --scan 1000     # find candidate tasks in the last 1000 commits
-pastbench validate --jobs 4    # keep only tasks whose tests fail before and pass after
+pastbench init                 # writes pastbench.toml: set your test command and agents
+pastbench mine --scan 1000     # look for candidate tasks in the last 1000 commits
+pastbench validate --jobs 4    # keep tasks whose tests fail before the fix and pass after
 pastbench tasks                # what was kept, and why the rest were dropped
-pastbench show <task-id>       # the files, test command and prompt for one task
 pastbench run --agent codex --repeats 3
 pastbench report --out report.md
 ```
 
-A minimal `pastbench.toml`:
+A small `pastbench.toml`:
 
 ```toml
 [project]
 setup = "python -m pip install -e ."       # optional, runs in every fresh copy
-test  = "python -m pytest -q {tests}"       # {tests} = the fix's test files
+test  = "python -m pytest -q {tests}"       # {tests} = the test files from that commit
 
 [agents.codex]
 command = "codex exec -s workspace-write --skip-git-repo-check --ephemeral -C {workdir} - < {prompt_file}"
 timeout = 1800
 ```
 
-Every key is described in [docs/how-it-works.md](docs/how-it-works.md#configuration-reference).
+An agent is just a shell command, so anything with a CLI works. Recipes for
+Codex, Claude Code and Aider are in [docs/agents.md](docs/agents.md), along
+with a pattern for comparing two versions of an `AGENTS.md`. Every config
+key is in [docs/how-it-works.md](docs/how-it-works.md#configuration-reference).
 
-## Three questions it answers
+## A few details that matter
 
-**Did my AGENTS.md change help?** Make two agent entries that copy a
-different `AGENTS.md` into `{workdir}` before starting the agent, run both,
-and read the paired comparison. Example in [docs/agents.md](docs/agents.md#comparing-variations-of-one-agent).
+**Validation.** A task is kept only if its tests fail on the old code and
+pass on the real fix. Otherwise an agent that does nothing could "pass" it.
 
-**Which model or agent should our team use?** Add one entry per model or
-tool, run them on the same tasks with `--repeats 3`, and compare.
+**No peeking.** The agent works in a copy with no git history, so it can't
+`git log` its way to the answer. If it edits the hidden tests, those edits
+are thrown away before scoring, and the report counts how often it tried.
 
-**Is my benchmark big enough?**
+**Why the statistics.** A benchmark from one repo is small, often 20 to 60
+tasks. At that size the usual normal-approximation interval is too
+optimistic, and counting 3 repeats of 30 tasks as 90 independent results
+makes it worse. pastbench uses Wilson intervals for single runs, a
+bootstrap over tasks when there are repeats, and an exact McNemar or
+sign-flip test for paired comparisons. `pastbench plan` tells you how many
+tasks a comparison needs before you spend money running it:
 
 ```text
 $ pastbench plan --baseline 0.3 --target 0.45
 About 166 tasks are needed to tell 30% from 45% (paired McNemar test, 80% power, 5% level).
 ```
 
-## How it compares
-
-| | Public benchmarks (for example SWE-bench) | Hand-written evals | pastbench |
-|---|---|---|---|
-| Tasks come from | Other people's projects | You write each one | Your own git history |
-| Measures your codebase | No | Yes | Yes |
-| Effort to get 50 tasks | None, but not your code | Hours to days of writing | No writing; machine time to validate |
-| Built-in significance tests | Usually not | Rarely | Yes, paired by task |
-
-pastbench is not a replacement for public benchmarks. It answers a
-different question: how agents do on *your* project.
-
-## Safety
-
-Agents run code, and so does your test command, on many past versions of
-your project. Run pastbench in a container or VM unless you would run the
-agent unattended in your own shell. Each task gets its own temporary
-directory, but that is not a sandbox. See [SECURITY.md](SECURITY.md).
+Methods and references are in [docs/statistics.md](docs/statistics.md).
 
 ## Limits
 
-- Only commits that change tests and source together become tasks.
-- Prompts come from commit messages, which are often short. Write a better
-  prompt for any task in its `prompt` field in `tasks.jsonl`.
-- Tests that need services or a slow build make validation slow; use
-  `setup` and raise `test_timeout`.
-- If your repository is public, a model may have seen a fix in training.
-  Newer commits are less likely to be affected.
-- This is version 0.1: tested in CI on toy repositories, not yet on many
-  real projects. Reports of what breaks are very welcome.
+- Only commits that change tests and source together become tasks, so a
+  repo with few tests gives few tasks.
+- Commit messages are often short, which makes for vague prompts. You can
+  write a better prompt for any task in `tasks.jsonl`.
+- If your repo is public, the model may have seen a fix during training.
+  Recent commits are less likely to be affected.
+- This is version 0.1. It is tested in CI on small example repos (Linux,
+  macOS, Windows), not yet on many real projects. If it breaks on yours,
+  please open an issue.
 
-## Documentation
+## Safety
 
-- [How it works](docs/how-it-works.md): the pipeline, the files it writes, every config key
-- [Statistics](docs/statistics.md): what each number means, with references
-- [Agent recipes](docs/agents.md): Codex and others, plus A/B patterns
-- [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
+Agents run code, and so does your test command, on many old versions of
+your project. Run pastbench in a container or VM unless you'd be fine
+letting the agent run unattended in your own shell. More in
+[SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Bug reports from real repositories, agent recipes and test-file patterns for
-more languages help most. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or
-an issue labelled `good first issue`.
+The most useful things right now are bug reports from real repos, agent
+recipes you've checked, and test-file patterns for more languages. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and the issues labelled
+`good first issue`. Plans are in [ROADMAP.md](ROADMAP.md), changes in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
