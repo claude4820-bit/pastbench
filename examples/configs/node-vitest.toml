@@ -1,0 +1,34 @@
+# Example pastbench config for a JavaScript or TypeScript project that uses Vitest.
+# Copy this file to pastbench.toml in your project root and adjust the paths.
+# It assumes package.json and package-lock.json are in the repository root.
+# For pnpm or yarn, change the setup command to match your lockfile.
+
+[repo]
+path = "."
+# Test files are recognised by these patterns when pastbench mines fix commits.
+# Add your own layout here, for example "e2e/**/*.spec.ts".
+test_patterns = [
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  "**/*.test.js",
+  "**/*.test.jsx",
+  "**/*.spec.ts",
+  "**/*.spec.tsx",
+  "**/*.spec.js",
+  "**/*.spec.jsx",
+  "tests/**",
+  "__tests__/**",
+]
+
+[run]
+# Install exactly what the lockfile pins. The timeout is in seconds.
+setup = "npm ci"
+setup_timeout = 600
+# {files} is replaced with the test files from the fix commit, so only those
+# files run. The run flag keeps Vitest out of watch mode.
+test = "npx vitest run {files}"
+test_timeout = 600
+
+# Optional. Uncomment and set a value if some commits need extra environment.
+# [env]
+# NODE_ENV = "test"
