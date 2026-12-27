@@ -1,34 +1,28 @@
 # Example pastbench config for a JavaScript or TypeScript project that uses Vitest.
-# Copy this file to pastbench.toml in your project root and adjust the paths.
+# Copy this file to pastbench.toml in your project root and adjust it.
 # It assumes package.json and package-lock.json are in the repository root.
 # For pnpm or yarn, change the setup command to match your lockfile.
 
-[repo]
-path = "."
-# Test files are recognised by these patterns when pastbench mines fix commits.
-# Add your own layout here, for example "e2e/**/*.spec.ts".
-test_patterns = [
-  "**/*.test.ts",
-  "**/*.test.tsx",
-  "**/*.test.js",
-  "**/*.test.jsx",
-  "**/*.spec.ts",
-  "**/*.spec.tsx",
-  "**/*.spec.js",
-  "**/*.spec.jsx",
-  "tests/**",
-  "__tests__/**",
-]
+[project]
+repo = "."
+tasks = "pastbench/tasks.jsonl"
+results = "pastbench/results"
 
-[run]
-# Install exactly what the lockfile pins. The timeout is in seconds.
+# Install exactly what the lockfile pins. Runs in each fresh copy of the code.
 setup = "npm ci"
-setup_timeout = 600
-# {files} is replaced with the test files from the fix commit, so only those
-# files run. The run flag keeps Vitest out of watch mode.
-test = "npx vitest run {files}"
-test_timeout = 600
 
-# Optional. Uncomment and set a value if some commits need extra environment.
-# [env]
-# NODE_ENV = "test"
+# {tests} is replaced with the test files from the fix commit, so only those
+# files run. The run flag keeps Vitest out of watch mode.
+test = "npx vitest run {tests}"
+test_timeout = 600                  # seconds, used for setup and tests
+
+# Test files are found by patterns given to `pastbench mine`, not in this file.
+# The defaults cover *.test.js, *.test.ts, *.test.jsx, *.test.tsx, *.spec.js,
+# *.spec.ts and files under test/, tests/ and __tests__/. For other names,
+# pass --test-pattern once per pattern; the flags replace the defaults:
+#   pastbench mine --test-pattern '*.test.ts' --test-pattern '*.spec.tsx'
+
+# Add an agent before `pastbench run`, for example:
+# [agents.codex]
+# command = "codex exec -s workspace-write --skip-git-repo-check --ephemeral -C {workdir} - < {prompt_file}"
+# timeout = 1800
