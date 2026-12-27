@@ -26,20 +26,23 @@ Use a command that runs once and exits with a status code. A watch mode command 
 
 ## Test patterns
 
-By default, pastbench treats files matching patterns such as `*.test.js`, `*.test.ts`, `*.spec.js` and `*.spec.ts` as tests. That covers colocated tests like `src/format.test.ts` with no extra configuration.
+By default, pastbench treats files matching patterns such as `*.test.js`, `*.test.ts`, `*.test.jsx`, `*.test.tsx`, `*.spec.js` and `*.spec.ts`, plus anything under `test/`, `tests/` or `__tests__/`, as tests. That covers colocated tests like `src/format.test.ts` with no extra configuration. The defaults do not include `*.spec.jsx` or `*.spec.tsx`.
 
-If your tests live somewhere else, pass one `--test-pattern` flag per pattern when mining:
+If your tests use other names, pass one `--test-pattern` flag per pattern when mining. The flags replace the defaults, so list every pattern you need:
 
 ```bash
-pastbench mine --repo . --max 30 \
-  --test-pattern 'tests/**/*.test.ts' \
-  --test-pattern 'src/**/*.spec.tsx'
+pastbench mine --limit 30 \
+  --test-pattern '*.test.ts' \
+  --test-pattern '*.spec.ts' \
+  --test-pattern '*.spec.tsx'
 ```
+
+Patterns are matched against the whole path, and `*` also matches `/`, so `*.spec.tsx` finds spec files in any folder.
 
 Keep the patterns in step with your layout:
 
-- Colocated tests: the defaults already cover `*.test.ts` and `*.spec.tsx` files.
-- A top level test folder: add a pattern such as `tests/**/*.ts`.
+- Colocated tests: the defaults already cover `*.test.ts` and `*.test.tsx` files. Add `*.spec.tsx` (and the defaults you still want) if you use that name.
+- A top level test folder: `tests/` and `test/` are covered by default.
 - Snapshot files: leave `__snapshots__` out of the patterns. A snapshot update on its own rarely proves a bug fix, and snapshot files are not runnable tests for the `{tests}` placeholder.
 
 ## Monorepos
@@ -47,13 +50,16 @@ Keep the patterns in step with your layout:
 Commands run in a worktree of the whole repository. In a monorepo, scope the setup and test commands to one package and pass test patterns for that package:
 
 ```toml
+# pastbench.api.toml
 [project]
+tasks = "pastbench/api/tasks.jsonl"
+results = "pastbench/api/results"
 setup = "npm ci"
 test = "npx jest {tests} --runInBand --config packages/api/jest.config.js"
 ```
 
 ```bash
-pastbench mine --repo . --max 30 --test-pattern 'packages/api/**/*.test.ts'
+pastbench -c pastbench.api.toml mine --limit 30 --test-pattern 'packages/api/*.test.ts'
 ```
 
 Mining one package at a time keeps each test run short and makes it clear which part of the repo a result covers. Repeat with a separate config and patterns per package rather than widening the patterns to the whole workspace.
@@ -63,8 +69,12 @@ Mining one package at a time keeps each test run short and makes it clear which 
 Mine a small set first and inspect what was picked before a full run:
 
 ```bash
-pastbench mine --repo . --max 5
-pastbench run --repo . --agent claude-code --dry-run
+pastbench mine --limit 5
+pastbench tasks
+pastbench show <task-id>     # the files, test command and prompt for one task
+pastbench validate
 ```
+
+`pastbench validate` keeps only tasks whose tests fail before the fix and pass after it, so it also shows whether your `setup` and `test` commands work.
 
 If no tasks are mined, check that recent fix commits change both source files and a test file matched by the default patterns or your `--test-pattern` flags.
