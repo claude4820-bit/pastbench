@@ -2,8 +2,9 @@ import json
 
 import pytest
 
-from pastbench import report
+from pastbench import config, report, runner
 from pastbench.cli import main
+from pastbench.mine import Task
 
 
 def test_full_flow(cfg_file, capsys):
@@ -26,6 +27,21 @@ def test_full_flow(cfg_file, capsys):
     assert main(c + ["report", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert {a["agent"] for a in data["agents"]} == {"oracle", "noop"}
+
+
+def test_tasks_filter_by_status(cfg_file, capsys):
+    tasks = [Task(name, name, "parent", "fix", "", [], [], status=status)
+             for name, status in [("a", "valid"), ("b", "error"), ("c", "fails-after-fix")]]
+    runner.write_tasks(config.load(cfg_file).tasks, tasks)
+
+    def listed(*args):
+        assert main(["-c", str(cfg_file), "tasks", *args]) == 0
+        return [line.split()[0] for line in capsys.readouterr().out.splitlines()]
+
+    assert listed("--status", "valid") == ["a"]
+    assert listed("--status", "fails-after-fix", "--status", "valid") == ["a", "c"]
+    assert listed("--status", "setup-failed") == []
+    assert listed() == ["a", "b", "c"]
 
 
 def test_unknown_agent_and_missing_config(cfg_file, tmp_path, capsys):

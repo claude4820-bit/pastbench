@@ -62,6 +62,7 @@ pastbench init                 # writes pastbench.toml: set your test command an
 pastbench mine --scan 1000     # look for candidate tasks in the last 1000 commits
 pastbench validate --jobs 4    # keep tasks whose tests fail before the fix and pass after
 pastbench tasks                # what was kept, and why the rest were dropped
+pastbench tasks --status valid --status fails-after-fix  # show either status
 pastbench run --agent codex --repeats 3
 pastbench report --out report.md
 ```
