@@ -4,7 +4,15 @@ import pytest
 
 from pastbench import config, report, runner
 from pastbench.cli import main
-from pastbench.mine import Task
+from pastbench.mine import Task, mine
+
+
+def test_show_counts_only_source_lines(cfg_file, repo, capsys):
+    task = next(t for t in mine(str(repo)) if t.subject == "Fix mul returning the sum")
+    args = ["-c", str(cfg_file)]
+    assert main(args + ["mine"]) == 0
+    assert main(args + ["show", task.id]) == 0
+    assert "Real fix:     1 file, +1 / -1 lines" in capsys.readouterr().out
 
 
 def test_full_flow(cfg_file, capsys):

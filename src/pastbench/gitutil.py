@@ -63,6 +63,21 @@ def changed_files(repo: str | os.PathLike, sha: str) -> list[Change]:
     return out
 
 
+def source_line_counts(repo: str | os.PathLike, sha: str, paths: list[str]) -> tuple[int, int]:
+    """Count added and removed text lines using the same rename policy as changed_files."""
+    raw = git(repo, "show", "--format=", "--numstat", "--no-renames", "-z", sha)
+    sources = set(paths)
+    added = removed = 0
+    for entry in raw.split(b"\0"):
+        if not entry:
+            continue
+        plus, minus, path = entry.split(b"\t", 2)
+        if path.decode("utf-8", "surrogateescape") in sources and plus != b"-":
+            added += int(plus)
+            removed += int(minus)
+    return added, removed
+
+
 def read_file(repo: str | os.PathLike, sha: str, path: str) -> bytes:
     return git(repo, "show", f"{sha}:{path}")
 
