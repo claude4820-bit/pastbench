@@ -56,13 +56,22 @@ def _selected(cfg: config.Config, args, only_valid: bool) -> list:
     return tasks
 
 
+def _positive_int(value: str) -> int:
+    count = int(value)
+    if count < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return count
+
+
 def cmd_validate(args) -> int:
     cfg = _load(args)
     all_tasks = runner.read_tasks(cfg.tasks)
     todo = _selected(cfg, args, only_valid=False)
     if not args.recheck:
         todo = [t for t in todo if t.status == "unvalidated"]
-    checked = {t.id: t for t in runner.validate(cfg, todo, args.jobs, args.work_dir, args.keep, _log)}
+    results = runner.validate(cfg, todo, args.jobs, args.work_dir, args.keep, _log,
+                              after_runs=args.after_runs)
+    checked = {t.id: t for t in results}
     merged = [checked.get(t.id, t) for t in all_tasks]
     runner.write_tasks(cfg.tasks, merged)
     valid = sum(1 for t in merged if t.status == "valid")
@@ -187,6 +196,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("validate", help="keep tasks whose tests fail before the fix and pass after")
     common(s)
     s.add_argument("--recheck", action="store_true", help="validate tasks again even if already checked")
+    s.add_argument("--after-runs", type=_positive_int, default=1, metavar="N",
+                   help="require N passing runs after the fix (default: 1)")
     s.set_defaults(fn=cmd_validate)
 
     s = sub.add_parser("tasks", help="list tasks and their status")

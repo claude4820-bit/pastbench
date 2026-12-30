@@ -1,10 +1,38 @@
 import json
+import sys
 
 import pytest
 
 from pastbench import config, report, runner
 from pastbench.cli import main
 from pastbench.mine import Task, mine
+from pastbench.workspace import quote
+
+
+def test_validate_after_runs(cfg_file, repo, monkeypatch):
+    task = next(t for t in mine(str(repo)) if t.subject == "Fix mul returning the sum")
+    tasks = config.load(cfg_file).tasks
+    runner.write_tasks(tasks, [task])
+    args = ["-c", str(cfg_file), "validate"]
+    # Fail on the buggy code; on the fix, fail only the first time.
+    code = ("from calc import mul; from pathlib import Path; assert mul(2, 3) == 6; "
+            "marker = Path('ran'); seen = marker.exists(); marker.touch(); assert seen")
+    command = f"{quote(sys.executable)} -c {quote(code)}"
+    monkeypatch.setattr(runner, "test_command", lambda cfg, task: command)
+    assert main(args) == 0
+    assert runner.read_tasks(tasks)[0].status == "fails-after-fix"
+    assert main(args + ["--recheck", "--after-runs", "3"]) == 0
+    result = runner.read_tasks(tasks)[0]
+    assert result.status == "flaky"
+    assert result.note == "2/3 after-fix runs passed"
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "two"])
+def test_validate_rejects_bad_after_runs(value, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["validate", "--after-runs", value])
+    assert exc.value.code == 2
+    assert "argument --after-runs" in capsys.readouterr().err
 
 
 def test_show_counts_only_source_lines(cfg_file, repo, capsys):

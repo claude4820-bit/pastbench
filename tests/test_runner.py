@@ -16,6 +16,13 @@ def test_validate_marks_good_and_useless_tasks(cfg_file, repo):
     assert by["Add sub"].status == "valid"
 
 
+def test_validate_repeated_passes(cfg_file, repo):
+    tasks = runner.validate(config.load(cfg_file), mine(str(repo)), jobs=2, after_runs=2)
+    by = {t.subject: t.status for t in tasks}
+    assert by["Fix mul returning the sum"] == "valid"
+    assert by["fix: tidy add (tests already passed)"] == "passes-before-fix"
+
+
 def test_agents_are_scored_on_hidden_tests(cfg_file, repo):
     cfg, by = _setup(cfg_file, repo)
     task = by["Fix mul returning the sum"]
