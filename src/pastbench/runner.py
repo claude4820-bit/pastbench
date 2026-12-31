@@ -46,10 +46,13 @@ def test_command(cfg: Config, task: Task) -> str:
     return fill(cfg.test, tests=task.test_files)
 
 
-def validate_task(cfg: Config, task: Task, work_dir: str | None = None, keep: bool = False) -> Task:
+def validate_task(cfg: Config, task: Task, work_dir: str | None = None, keep: bool = False,
+                  after_runs: int = 1) -> Task:
     """A task is valid when the fix's tests fail on the code before the fix
-    and pass on the code after it. Anything else cannot tell a good change
+    and pass every time on the code after it. Anything else cannot tell a good change
     from a bad one."""
+    if after_runs < 1:
+        raise ValueError("after_runs must be positive")
     try:
         with Workspace(cfg.repo, task.parent, work_dir, keep) as before:
             if cfg.setup:
@@ -66,8 +69,11 @@ def validate_task(cfg: Config, task: Task, work_dir: str | None = None, keep: bo
                 r = after.run(cfg.setup, cfg.test_timeout)
                 if not r.ok:
                     return _mark(task, "setup-failed", r.output)
-            r = after.run(test_command(cfg, task), cfg.test_timeout)
-            if not r.ok:
+            command = test_command(cfg, task)
+            passed = sum(after.run(command, cfg.test_timeout).ok for _ in range(after_runs))
+            if passed != after_runs:
+                if after_runs > 1:
+                    return _mark(task, "flaky", f"{passed}/{after_runs} after-fix runs passed")
                 return _mark(task, "fails-after-fix",
                              "the tests fail even with the real fix (flaky, or need setup)")
     except Exception as e:  # keep going on one broken commit
@@ -82,9 +88,9 @@ def _mark(task: Task, status: str, note: str) -> Task:
 
 
 def validate(cfg: Config, tasks: list[Task], jobs: int = 1, work_dir: str | None = None,
-             keep: bool = False, log: Log = _quiet) -> list[Task]:
+             keep: bool = False, log: Log = _quiet, after_runs: int = 1) -> list[Task]:
     def one(t: Task) -> Task:
-        out = validate_task(cfg, t, work_dir, keep)
+        out = validate_task(cfg, t, work_dir, keep, after_runs=after_runs)
         log(f"{t.id}  {out.status}")
         return out
 

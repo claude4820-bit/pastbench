@@ -67,6 +67,11 @@ pastbench run --agent codex --repeats 3
 pastbench report --out report.md
 ```
 
+To check for intermittent failures, run `pastbench validate --recheck --after-runs 3`.
+The before-fix test still runs once. After setup, all three runs share the same
+fixed checkout. If any fails, the task is marked `flaky`; `pastbench show` gives
+the pass count. The default is one run, with failures marked `fails-after-fix`.
+
 A small `pastbench.toml`:
 
 ```toml
